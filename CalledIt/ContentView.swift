@@ -1,24 +1,23 @@
-//
-//  ContentView.swift
-//  CalledIt
-//
-//  Created by Thejas Karthik on 11/30/26.
-//
-
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        TabView {
+            Tab("My Calls", systemImage: "checklist") {
+                ListView()
+            }
+            Tab("Markets", systemImage: "chart.line.uptrend.xyaxis") {
+                MarketsView()
+            }
+            Tab("Record", systemImage: "trophy") {
+                StatsView()
+            }
         }
-        .padding()
     }
 }
 
 #Preview {
     ContentView()
+        .modelContainer(Call.preview)
 }
