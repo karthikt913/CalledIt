@@ -20,62 +20,61 @@ struct ListView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                VStack {
-                    Text(hitRate.formatted(.percent.precision(.fractionLength(0))))
-                        .font(.system(size: 64))
-                        .fontWeight(.black)
-                        .foregroundStyle(resolvedCalls.isEmpty ? .gray : .primary)
-                    Text("\(resolvedCalls.filter { $0.outcome == .correct }.count) of \(resolvedCalls.count) calls right")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical)
-                .background(.thinMaterial)
+                HitRateRing(hitRate: hitRate, resolvedCount: resolvedCalls.count)
+                    .frame(maxWidth: .infinity)
+                    .background(.thinMaterial)
 
-                List {
-                    ForEach(calls) { call in
-                        NavigationLink {
-                            DetailView(call: call)
-                        } label: {
-                            HStack {
-                                Image(systemName: call.outcome.symbolName)
-                                    .font(.title2)
-                                    .foregroundStyle(call.outcome.color)
-                                VStack(alignment: .leading) {
-                                    Text(call.claimText)
-                                        .font(.title3)
-                                    if let price = marketsViewModel.price(for: call.asset) {
-                                        Text("now \(price.formatted(.currency(code: "USD")))")
-                                            .font(.caption)
-                                            .foregroundStyle(isWinning(call, price: price) ? .green : .secondary)
-                                    } else {
-                                        Text("by \(call.resolveBy.formatted(date: .abbreviated, time: .omitted))")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                if calls.isEmpty {
+                    ContentUnavailableView(
+                        "No calls yet",
+                        systemImage: "chart.line.uptrend.xyaxis",
+                        description: Text("Tap + to make your first call. The app scores it for you when the date arrives.")
+                    )
+                } else {
+                    List {
+                        ForEach(calls) { call in
+                            NavigationLink {
+                                DetailView(call: call)
+                            } label: {
+                                HStack {
+                                    Image(systemName: call.outcome.symbolName)
+                                        .font(.title2)
+                                        .foregroundStyle(call.outcome.color)
+                                    VStack(alignment: .leading) {
+                                        Text(call.claimText)
+                                            .font(.title3)
+                                        if let price = marketsViewModel.price(for: call.asset) {
+                                            Text("now \(price.formatted(.currency(code: "USD"))) · \(gapText(call, price: price))")
+                                                .font(.caption)
+                                                .foregroundStyle(isWinning(call, price: price) ? .green : .secondary)
+                                        } else {
+                                            Text("by \(call.resolveBy.formatted(date: .abbreviated, time: .omitted))")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
                                 }
                             }
-                        }
-                        .swipeActions {
-                            Button("Delete", systemImage: "trash", role: .destructive) {
-                                deleteData(call)
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    deleteData(call)
+                                }
+                                Button("Wrong", systemImage: "xmark") {
+                                    resolve(call, as: .wrong)
+                                }
+                                .tint(.red)
+                                Button("Right", systemImage: "checkmark") {
+                                    resolve(call, as: .correct)
+                                }
+                                .tint(.green)
                             }
-                            Button("Wrong", systemImage: "xmark") {
-                                resolve(call, as: .wrong)
-                            }
-                            .tint(.red)
-                            Button("Right", systemImage: "checkmark") {
-                                resolve(call, as: .correct)
-                            }
-                            .tint(.green)
                         }
                     }
-                }
-                .listStyle(.plain)
-                .refreshable {
-                    await marketsViewModel.getData()
-                    resolveDueCalls()
+                    .listStyle(.plain)
+                    .refreshable {
+                        await marketsViewModel.getData()
+                        resolveDueCalls()
+                    }
                 }
             }
             .navigationTitle("Called It")
@@ -106,6 +105,16 @@ struct ListView: View {
         } else {
             return price < call.targetPrice
         }
+    }
+
+    // "4.2% away" or "there already", so you can see at a glance how close a call is.
+    func gapText(_ call: Call, price: Double) -> String {
+        if isWinning(call, price: price) {
+            return "there already"
+        }
+        guard price > 0 else { return "" }
+        let gap = abs(call.targetPrice - price) / price
+        return "\(gap.formatted(.percent.precision(.fractionLength(1)))) away"
     }
 
     func resolveDueCalls() {

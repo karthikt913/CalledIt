@@ -17,6 +17,7 @@ struct MainTabView: View {
                 StatsView()
             }
         }
+        .tint(.indigo)
     }
 }
 
