@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import FirebaseAuth
 
 struct StatsView: View {
     @Query private var calls: [Call]
@@ -48,8 +49,26 @@ struct StatsView: View {
                         }
                     }
                 }
+
+                Section("Account") {
+                    if let email = Auth.auth().currentUser?.email {
+                        HStack {
+                            Text("Signed in as")
+                            Spacer()
+                            Text(email)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
             .navigationTitle("Record")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Sign Out") {
+                        signOut()
+                    }
+                }
+            }
         }
     }
 
@@ -59,6 +78,14 @@ struct StatsView: View {
         guard !assetCalls.isEmpty else { return "no calls yet" }
         let right = assetCalls.filter { $0.outcome == .correct }.count
         return "\(right) of \(assetCalls.count) right"
+    }
+
+    func signOut() {
+        do {
+            try Auth.auth().signOut()
+        } catch {
+            print("😡 ERROR: Could not sign out. \(error.localizedDescription)")
+        }
     }
 }
 

@@ -1,17 +1,26 @@
 import SwiftUI
 import SwiftData
+import FirebaseAuth
 
 struct ContentView: View {
+    @State private var signedIn = false
+    @State private var authChecked = false
+
     var body: some View {
-        TabView {
-            Tab("My Calls", systemImage: "checklist") {
-                ListView()
+        Group {
+            if !authChecked {
+                ProgressView()
+            } else if signedIn {
+                MainTabView()
+            } else {
+                LoginView()
             }
-            Tab("Markets", systemImage: "chart.line.uptrend.xyaxis") {
-                MarketsView()
-            }
-            Tab("Record", systemImage: "trophy") {
-                StatsView()
+        }
+        .task {
+            // Firebase sends a value now, and again every time someone signs in or out.
+            for await user in Auth.auth().authStateChanges {
+                signedIn = (user != nil)
+                authChecked = true
             }
         }
     }
