@@ -62,6 +62,10 @@ A walkthrough of how I used AI to build this, which parts I did not understand a
 
 ## Contact
 
-Thejas Karthik
+**Thejas Karthik**
 Boston College, Carroll School of Management, Class of 2029
-thejaskarr10@gmail.com
+Finance and Entrepreneurship
+
+- LinkedIn: [thejas-karthik](https://www.linkedin.com/in/thejas-karthik-31a601275/)
+- GitHub: [karthikt913](https://github.com/karthikt913)
+- Email: thejaskarr10@gmail.com
