@@ -9,47 +9,89 @@ struct LoginView: View {
     @State private var isWorking = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            Spacer()
+        ZStack {
+            AppBackground()
 
-            Text("Called It")
-                .font(.system(size: 52))
-                .fontWeight(.black)
+            VStack(spacing: 18) {
+                Spacer()
 
-            Text("Make a call. Get scored.")
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.system(size: 44))
+                    .fontWeight(.bold)
+                    .foregroundStyle(.white)
+                    .frame(width: 104, height: 104)
+                    .glassEffect(in: .circle)   // iOS 26+ Liquid Glass
+
+                Text("Called It")
+                    .font(.system(size: 52))
+                    .fontWeight(.black)
+                    .foregroundStyle(.white)
+
+                Text("Make a call. Get scored.")
+                    .font(.title3)
+                    .foregroundStyle(.white.opacity(0.65))
+
+                Spacer()
+
+                VStack(spacing: 14) {
+                    TextField("", text: $email, prompt: Text("email").foregroundStyle(.white.opacity(0.5)))
+                        .textFieldStyle(.plain)
+                        .foregroundStyle(.white)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, 16)
+                        .background(.white.opacity(0.12), in: .rect(cornerRadius: 14))
+
+                    SecureField("", text: $password, prompt: Text("password").foregroundStyle(.white.opacity(0.5)))
+                        .textFieldStyle(.plain)
+                        .foregroundStyle(.white)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, 16)
+                        .background(.white.opacity(0.12), in: .rect(cornerRadius: 14))
+
+                    Button {
+                        logIn()
+                    } label: {
+                        if isWorking {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            Text("Log In")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .tint(Brand.accent)
+                    .disabled(email.isEmpty || password.isEmpty || isWorking)
+
+                    Button {
+                        signUp()
+                    } label: {
+                        Text("Create an account")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(.white.opacity(0.14), in: .capsule)
+                    }
+                    .disabled(email.isEmpty || password.isEmpty || isWorking)
+                }
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .padding(22)
+                .glassEffect(in: .rect(cornerRadius: 28))   // iOS 26+ Liquid Glass
 
-            Spacer()
-
-            TextField("email", text: $email)
-                .textFieldStyle(.roundedBorder)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-
-            SecureField("password", text: $password)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-
-            HStack {
-                Button("Sign Up") {
-                    signUp()
-                }
-                .tint(.gray)
-
-                Button("Log In") {
-                    logIn()
-                }
+                Spacer()
             }
-            .buttonStyle(.glassProminent)
-            .font(.title2)
-            .disabled(email.isEmpty || password.isEmpty || isWorking)
-
-            Spacer()
+            .padding(.horizontal, 28)
         }
-        .padding(.horizontal, 32)
+        .preferredColorScheme(.dark)
         .alert(alertMessage, isPresented: $showingAlert) {
             Button("OK", role: .cancel) { }
         }

@@ -21,88 +21,60 @@ struct ListView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                HitRateRing(hitRate: hitRate, resolvedCount: resolvedCalls.count)
-                    .frame(maxWidth: .infinity)
-                    .background(.thinMaterial)
+            ZStack {
+                AppBackground()
 
-                if calls.isEmpty {
-                    ContentUnavailableView(
-                        "No calls yet",
-                        systemImage: "chart.line.uptrend.xyaxis",
-                        description: Text("Tap + to make your first call. The app scores it for you when the date arrives.")
-                    )
-                } else {
-                    List {
-                        ForEach(calls) { call in
-                            NavigationLink {
-                                DetailView(call: call)
-                            } label: {
-                                HStack {
-                                    Image(systemName: call.outcome.symbolName)
-                                        .font(.title2)
-                                        .foregroundStyle(call.outcome.color)
+                VStack(spacing: 0) {
+                    HitRateRing(hitRate: hitRate, resolvedCount: resolvedCalls.count)
+                        .frame(maxWidth: .infinity)
+                        .glassEffect(in: .rect(cornerRadius: 28))
+                        .padding(.horizontal)
+                        .padding(.bottom, 6)
 
-                                    if !call.assetImage.isEmpty {
-                                        AsyncImage(url: URL(string: call.assetImage)) { image in
-                                            image
-                                                .resizable()
-                                                .scaledToFit()
-                                        } placeholder: {
-                                            ProgressView()
+                    if calls.isEmpty {
+                        ContentUnavailableView(
+                            "No calls yet",
+                            systemImage: "chart.line.uptrend.xyaxis",
+                            description: Text("Tap + to make your first call. The app scores it for you when the date arrives.")
+                        )
+                    } else {
+                        List {
+                            ForEach(calls) { call in
+                                NavigationLink {
+                                    DetailView(call: call)
+                                } label: {
+                                    callRow(call)
+                                }
+                                .cardRow()
+                                .swipeActions(edge: .leading) {
+                                    if !call.postedToBoard {
+                                        Button("Post", systemImage: "person.3.fill") {
+                                            postToBoard(call)
                                         }
-                                        .frame(width: 28, height: 28)
-                                    }
-
-                                    VStack(alignment: .leading) {
-                                        HStack(spacing: 6) {
-                                            Text(call.claimText)
-                                                .font(.title3)
-                                            if call.postedToBoard {
-                                                Image(systemName: "person.3.fill")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(.indigo)
-                                            }
-                                        }
-                                        if let price = marketsViewModel.price(forID: call.assetID) {
-                                            Text("now \(price.formatted(.currency(code: "USD"))) · \(gapText(call, price: price))")
-                                                .font(.caption)
-                                                .foregroundStyle(isWinning(call, price: price) ? .green : .secondary)
-                                        } else {
-                                            Text("by \(call.resolveBy.formatted(date: .abbreviated, time: .omitted))")
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
+                                        .tint(Brand.accent)
                                     }
                                 }
-                            }
-                            .swipeActions(edge: .leading) {
-                                if !call.postedToBoard {
-                                    Button("Post", systemImage: "person.3.fill") {
-                                        postToBoard(call)
+                                .swipeActions {
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        deleteData(call)
                                     }
-                                    .tint(.indigo)
+                                    Button("Wrong", systemImage: "xmark") {
+                                        resolve(call, as: .wrong)
+                                    }
+                                    .tint(.red)
+                                    Button("Right", systemImage: "checkmark") {
+                                        resolve(call, as: .correct)
+                                    }
+                                    .tint(.green)
                                 }
-                            }
-                            .swipeActions {
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    deleteData(call)
-                                }
-                                Button("Wrong", systemImage: "xmark") {
-                                    resolve(call, as: .wrong)
-                                }
-                                .tint(.red)
-                                Button("Right", systemImage: "checkmark") {
-                                    resolve(call, as: .correct)
-                                }
-                                .tint(.green)
                             }
                         }
-                    }
-                    .listStyle(.plain)
-                    .refreshable {
-                        await marketsViewModel.getData()
-                        resolveDueCalls()
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .refreshable {
+                            await marketsViewModel.getData()
+                            resolveDueCalls()
+                        }
                     }
                 }
             }
@@ -126,6 +98,58 @@ struct ListView: View {
                 resolveDueCalls()
             }
         }
+    }
+
+    // One row of the list. Pulled out of body so body stays readable.
+    func callRow(_ call: Call) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(call.outcome.color.opacity(0.18))
+                    .frame(width: 42, height: 42)
+                if call.assetImage.isEmpty {
+                    Image(systemName: call.outcome.symbolName)
+                        .font(.title3)
+                        .foregroundStyle(call.outcome.color)
+                } else {
+                    AsyncImage(url: URL(string: call.assetImage)) { image in
+                        image
+                            .resizable()
+                            .scaledToFit()
+                    } placeholder: {
+                        ProgressView()
+                    }
+                    .frame(width: 26, height: 26)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(call.claimText)
+                        .font(.headline)
+                    if call.postedToBoard {
+                        Image(systemName: "person.3.fill")
+                            .font(.caption2)
+                            .foregroundStyle(Brand.accent)
+                    }
+                }
+                if let price = marketsViewModel.price(forID: call.assetID) {
+                    Text("now \(price.formatted(.currency(code: "USD"))) · \(gapText(call, price: price))")
+                        .font(.caption)
+                        .foregroundStyle(isWinning(call, price: price) ? .green : .white.opacity(0.55))
+                } else {
+                    Text("by \(call.resolveBy.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+            }
+
+            Spacer()
+
+            Image(systemName: call.outcome.symbolName)
+                .foregroundStyle(call.outcome.color)
+        }
+        .padding(.vertical, 6)
     }
 
     func isWinning(_ call: Call, price: Double) -> Bool {

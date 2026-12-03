@@ -9,74 +9,102 @@ struct BoardDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading) {
-            NavigationLink {
-                CoinPickerView(coins: marketsViewModel.coins, selectedID: sharedCall.assetID) { coin in
-                    sharedCall.assetID = coin.id
-                    sharedCall.assetSymbol = coin.symbol.uppercased()
-                    sharedCall.assetName = coin.name
-                    sharedCall.assetImage = coin.image
-                }
-            } label: {
-                HStack {
-                    Text("Asset:")
-                        .bold()
-                    Spacer()
-                    if !sharedCall.assetImage.isEmpty {
-                        AsyncImage(url: URL(string: sharedCall.assetImage)) { image in
-                            image
-                                .resizable()
-                                .scaledToFit()
-                        } placeholder: {
-                            ProgressView()
+        ZStack {
+            AppBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    NavigationLink {
+                        CoinPickerView(coins: marketsViewModel.coins, selectedID: sharedCall.assetID) { coin in
+                            sharedCall.assetID = coin.id
+                            sharedCall.assetSymbol = coin.symbol.uppercased()
+                            sharedCall.assetName = coin.name
+                            sharedCall.assetImage = coin.image
                         }
-                        .frame(width: 26, height: 26)
+                    } label: {
+                        HStack(spacing: 12) {
+                            if sharedCall.assetImage.isEmpty {
+                                Image(systemName: "bitcoinsign.circle")
+                                    .font(.title)
+                                    .foregroundStyle(.white.opacity(0.55))
+                            } else {
+                                AsyncImage(url: URL(string: sharedCall.assetImage)) { image in
+                                    image
+                                        .resizable()
+                                        .scaledToFit()
+                                } placeholder: {
+                                    ProgressView()
+                                }
+                                .frame(width: 34, height: 34)
+                            }
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Asset")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.55))
+                                Text(sharedCall.assetName)
+                                    .font(.title3)
+                                    .fontWeight(.semibold)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.4))
+                        }
+                        .padding(16)
+                        .glassEffect(in: .rect(cornerRadius: 18))
                     }
-                    Text(sharedCall.assetName)
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .foregroundStyle(.primary)
-            .padding(.bottom)
+                    .foregroundStyle(.white)
 
-            Text("The call:")
-                .bold()
-            Picker("Direction", selection: $sharedCall.isAbove) {
-                Text("Above").tag(true)
-                Text("Below").tag(false)
-            }
-            .pickerStyle(.segmented)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("The call")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
 
-            TextField("target price", text: $targetPriceText)
-                .textFieldStyle(.roundedBorder)
-                .keyboardType(.decimalPad)
-                .padding(.bottom)
+                        Picker("Direction", selection: $sharedCall.isAbove) {
+                            Text("Above").tag(true)
+                            Text("Below").tag(false)
+                        }
+                        .pickerStyle(.segmented)
 
-            Text("Resolve by:")
-                .bold()
-            DatePicker("", selection: $sharedCall.resolveBy, displayedComponents: .date)
-                .labelsHidden()
-                .padding(.bottom)
+                        TextField("", text: $targetPriceText, prompt: Text("target price").foregroundStyle(.white.opacity(0.4)))
+                            .textFieldStyle(.plain)
+                            .font(.title2)
+                            .keyboardType(.decimalPad)
+                            .padding(.vertical, 14)
+                            .padding(.horizontal, 16)
+                            .background(.white.opacity(0.12), in: .rect(cornerRadius: 14))
+                    }
 
-            HStack {
-                Text("Called from:")
-                    .bold()
-                Spacer()
-                Picker("Spot", selection: $sharedCall.spot) {
-                    ForEach(Spot.allCases, id: \.self) { spot in
-                        Text(spot.rawValue).tag(spot)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Resolve by")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
+                        DatePicker("", selection: $sharedCall.resolveBy, displayedComponents: .date)
+                            .labelsHidden()
+                    }
+
+                    HStack {
+                        Text("Called from")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
+                        Spacer()
+                        Picker("Spot", selection: $sharedCall.spot) {
+                            ForEach(Spot.allCases, id: \.self) { spot in
+                                Text(spot.rawValue).tag(spot)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(Brand.accent)
                     }
                 }
-                .pickerStyle(.menu)
+                .padding(20)
             }
-
-            Spacer()
+            .scrollContentBackground(.hidden)
         }
-        .font(.title2)
-        .padding(.horizontal)
+        .foregroundStyle(.white)
         .onAppear {
             if sharedCall.targetPrice > 0 {
                 targetPriceText = "\(sharedCall.targetPrice)"
@@ -87,6 +115,8 @@ struct BoardDetailView: View {
                 await marketsViewModel.getData()
             }
         }
+        .navigationTitle("Public call")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

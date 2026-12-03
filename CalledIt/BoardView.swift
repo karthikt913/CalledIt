@@ -18,48 +18,46 @@ struct BoardView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Map(position: $cameraPosition) {
-                    ForEach(sharedCalls) { sharedCall in
-                        Marker(sharedCall.assetSymbol, coordinate: sharedCall.spot.coordinate)
-                            .tint(sharedCall.outcome.color)
-                    }
-                }
-                .frame(height: 220)
+            ZStack {
+                AppBackground()
 
-                if sharedCalls.isEmpty {
-                    ContentUnavailableView(
-                        "The board is empty",
-                        systemImage: "person.3",
-                        description: Text("Tap + to post a call. Everyone signed in sees it, live.")
-                    )
-                } else {
-                    List {
+                VStack(spacing: 0) {
+                    Map(position: $cameraPosition) {
                         ForEach(sharedCalls) { sharedCall in
-                            NavigationLink {
-                                BoardDetailView(sharedCall: sharedCall)
-                            } label: {
-                                HStack {
-                                    Image(systemName: sharedCall.outcome.symbolName)
-                                        .font(.title2)
-                                        .foregroundStyle(sharedCall.outcome.color)
-                                    VStack(alignment: .leading) {
-                                        Text(sharedCall.claimText)
-                                            .font(.title3)
-                                        Text("\(sharedCall.email) · \(sharedCall.spot.rawValue)")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                            Marker(sharedCall.assetSymbol, coordinate: sharedCall.spot.coordinate)
+                                .tint(sharedCall.outcome.color)
+                        }
+                    }
+                    .frame(height: 220)
+                    .clipShape(.rect(cornerRadius: 24))
+                    .padding(.horizontal)
+                    .padding(.bottom, 6)
+
+                    if sharedCalls.isEmpty {
+                        ContentUnavailableView(
+                            "The board is empty",
+                            systemImage: "person.3",
+                            description: Text("Swipe right on one of your own calls and tap Post to put it here.")
+                        )
+                    } else {
+                        List {
+                            ForEach(sharedCalls) { sharedCall in
+                                NavigationLink {
+                                    BoardDetailView(sharedCall: sharedCall)
+                                } label: {
+                                    boardRow(sharedCall)
+                                }
+                                .cardRow()
+                                .swipeActions {
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        deleteData(sharedCall)
                                     }
                                 }
                             }
-                            .swipeActions {
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    deleteData(sharedCall)
-                                }
-                            }
                         }
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
                     }
-                    .listStyle(.plain)
                 }
             }
             .navigationTitle("The Board")
@@ -77,6 +75,44 @@ struct BoardView: View {
                 }
             }
         }
+    }
+
+    func boardRow(_ sharedCall: SharedCall) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(sharedCall.outcome.color.opacity(0.18))
+                    .frame(width: 42, height: 42)
+                if sharedCall.assetImage.isEmpty {
+                    Image(systemName: sharedCall.outcome.symbolName)
+                        .font(.title3)
+                        .foregroundStyle(sharedCall.outcome.color)
+                } else {
+                    AsyncImage(url: URL(string: sharedCall.assetImage)) { image in
+                        image
+                            .resizable()
+                            .scaledToFit()
+                    } placeholder: {
+                        ProgressView()
+                    }
+                    .frame(width: 26, height: 26)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(sharedCall.claimText)
+                    .font(.headline)
+                Text("\(sharedCall.email) · \(sharedCall.spot.rawValue)")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+
+            Spacer()
+
+            Image(systemName: sharedCall.outcome.symbolName)
+                .foregroundStyle(sharedCall.outcome.color)
+        }
+        .padding(.vertical, 6)
     }
 
     func deleteData(_ sharedCall: SharedCall) {

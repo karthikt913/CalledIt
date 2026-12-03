@@ -13,7 +13,7 @@ struct StatsView: View {
         return resolvedCalls.filter { $0.outcome == .correct }.count
     }
 
-    // Only the coins you have actually called, in the order you first called them.
+    // Only the coins you have actually called, in alphabetical order.
     var symbolsWithCalls: [String] {
         var symbols: [String] = []
         for call in calls {
@@ -26,56 +26,36 @@ struct StatsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("Overall") {
-                    HStack {
-                        Text("Calls made")
-                        Spacer()
-                        Text("\(calls.count)")
-                            .fontWeight(.bold)
-                    }
-                    HStack {
-                        Text("Resolved")
-                        Spacer()
-                        Text("\(resolvedCalls.count)")
-                            .fontWeight(.bold)
-                    }
-                    HStack {
-                        Text("Right")
-                        Spacer()
-                        Text("\(correctCount)")
-                            .fontWeight(.bold)
-                            .foregroundStyle(.green)
-                    }
-                }
+            ZStack {
+                AppBackground()
 
-                Section("By asset") {
-                    if symbolsWithCalls.isEmpty {
-                        Text("No calls yet")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(symbolsWithCalls, id: \.self) { symbol in
-                            HStack {
-                                Text(symbol)
-                                    .fontWeight(.bold)
-                                Spacer()
-                                Text(record(for: symbol))
-                                    .foregroundStyle(.secondary)
+                List {
+                    Section("Overall") {
+                        statRow("Calls made", "\(calls.count)", .white)
+                        statRow("Resolved", "\(resolvedCalls.count)", .white)
+                        statRow("Right", "\(correctCount)", .green)
+                    }
+
+                    Section("By asset") {
+                        if symbolsWithCalls.isEmpty {
+                            Text("No calls yet")
+                                .foregroundStyle(.white.opacity(0.55))
+                                .cardRow()
+                        } else {
+                            ForEach(symbolsWithCalls, id: \.self) { symbol in
+                                statRow(symbol, record(for: symbol), .white.opacity(0.65))
                             }
                         }
                     }
-                }
 
-                Section("Account") {
-                    if let email = Auth.auth().currentUser?.email {
-                        HStack {
-                            Text("Signed in as")
-                            Spacer()
-                            Text(email)
-                                .foregroundStyle(.secondary)
+                    Section("Account") {
+                        if let email = Auth.auth().currentUser?.email {
+                            statRow("Signed in as", email, .white.opacity(0.65))
                         }
                     }
                 }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Record")
             .toolbar {
@@ -86,6 +66,19 @@ struct StatsView: View {
                 }
             }
         }
+    }
+
+    func statRow(_ label: String, _ value: String, _ valueColor: Color) -> some View {
+        HStack {
+            Text(label)
+                .fontWeight(.medium)
+            Spacer()
+            Text(value)
+                .fontWeight(.bold)
+                .foregroundStyle(valueColor)
+        }
+        .padding(.vertical, 4)
+        .cardRow()
     }
 
     // "2 of 3 right" for one coin, or "still open" if none have resolved.

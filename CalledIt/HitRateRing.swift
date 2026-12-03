@@ -7,7 +7,7 @@ struct HitRateRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(.gray.opacity(0.2), lineWidth: 14)
+                .stroke(.white.opacity(0.12), lineWidth: 14)
 
             Circle()
                 .trim(from: 0, to: hitRate)   // draws only part of the circle, 0 to 1
@@ -20,16 +20,20 @@ struct HitRateRing: View {
                 Text(hitRate.formatted(.percent.precision(.fractionLength(0))))
                     .font(.system(size: 44))
                     .fontWeight(.black)
-                Text("\(resolvedCount) resolved")
+                    .foregroundStyle(.white)
+                Text(resolvedCount == 1 ? "1 resolved" : "\(resolvedCount) resolved")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.55))
             }
         }
         .frame(width: 150, height: 150)
-        .padding(.vertical)
+        .padding(.vertical, 22)
     }
 }
 
 #Preview {
-    HitRateRing(hitRate: 0.67, resolvedCount: 3)
+    ZStack {
+        AppBackground()
+        HitRateRing(hitRate: 0.67, resolvedCount: 3)
+    }
 }

@@ -17,7 +17,8 @@ struct MainTabView: View {
                 StatsView()
             }
         }
-        .tint(.indigo)
+        .tint(Brand.accent)
+        .preferredColorScheme(.dark)
     }
 }
 

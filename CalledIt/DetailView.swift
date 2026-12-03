@@ -13,88 +13,122 @@ struct DetailView: View {
     @State private var resolveBy = Date()
     @State private var notes = ""
     @State private var spot = Spot.fulton
+    @State private var hasLoaded = false
 
     @State private var marketsViewModel = MarketsViewModel()
-    @State private var hasLoaded = false
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading) {
-            NavigationLink {
-                CoinPickerView(coins: marketsViewModel.coins, selectedID: assetID) { coin in
-                    assetID = coin.id
-                    assetSymbol = coin.symbol.uppercased()
-                    assetName = coin.name
-                    assetImage = coin.image
-                }
-            } label: {
-                HStack {
-                    Text("Asset:")
-                        .bold()
-                    Spacer()
-                    if !assetImage.isEmpty {
-                        AsyncImage(url: URL(string: assetImage)) { image in
-                            image
-                                .resizable()
-                                .scaledToFit()
-                        } placeholder: {
-                            ProgressView()
+        ZStack {
+            AppBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    NavigationLink {
+                        CoinPickerView(coins: marketsViewModel.coins, selectedID: assetID) { coin in
+                            assetID = coin.id
+                            assetSymbol = coin.symbol.uppercased()
+                            assetName = coin.name
+                            assetImage = coin.image
                         }
-                        .frame(width: 26, height: 26)
+                    } label: {
+                        HStack(spacing: 12) {
+                            if assetImage.isEmpty {
+                                Image(systemName: "bitcoinsign.circle")
+                                    .font(.title)
+                                    .foregroundStyle(.white.opacity(0.55))
+                            } else {
+                                AsyncImage(url: URL(string: assetImage)) { image in
+                                    image
+                                        .resizable()
+                                        .scaledToFit()
+                                } placeholder: {
+                                    ProgressView()
+                                }
+                                .frame(width: 34, height: 34)
+                            }
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Asset")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.55))
+                                Text(assetName)
+                                    .font(.title3)
+                                    .fontWeight(.semibold)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.4))
+                        }
+                        .padding(16)
+                        .glassEffect(in: .rect(cornerRadius: 18))
                     }
-                    Text(assetName)
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .foregroundStyle(.primary)
-            .padding(.bottom)
+                    .foregroundStyle(.white)
 
-            Text("My call:")
-                .bold()
-            Picker("Direction", selection: $isAbove) {
-                Text("Above").tag(true)
-                Text("Below").tag(false)
-            }
-            .pickerStyle(.segmented)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("My call")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
 
-            TextField("target price", text: $targetPriceText)
-                .textFieldStyle(.roundedBorder)
-                .keyboardType(.decimalPad)
-                .padding(.bottom)
+                        Picker("Direction", selection: $isAbove) {
+                            Text("Above").tag(true)
+                            Text("Below").tag(false)
+                        }
+                        .pickerStyle(.segmented)
 
-            Text("Resolve by:")
-                .bold()
-            DatePicker("", selection: $resolveBy, displayedComponents: .date)
-                .labelsHidden()
-                .padding(.bottom)
+                        TextField("", text: $targetPriceText, prompt: Text("target price").foregroundStyle(.white.opacity(0.4)))
+                            .textFieldStyle(.plain)
+                            .font(.title2)
+                            .keyboardType(.decimalPad)
+                            .padding(.vertical, 14)
+                            .padding(.horizontal, 16)
+                            .background(.white.opacity(0.12), in: .rect(cornerRadius: 14))
+                    }
 
-            HStack {
-                Text("Called from:")
-                    .bold()
-                Spacer()
-                Picker("Spot", selection: $spot) {
-                    ForEach(Spot.allCases, id: \.self) { spot in
-                        Text(spot.rawValue).tag(spot)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Resolve by")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
+                        DatePicker("", selection: $resolveBy, displayedComponents: .date)
+                            .labelsHidden()
+                    }
+
+                    HStack {
+                        Text("Called from")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
+                        Spacer()
+                        Picker("Spot", selection: $spot) {
+                            ForEach(Spot.allCases, id: \.self) { spot in
+                                Text(spot.rawValue).tag(spot)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(Brand.accent)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Notes")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.55))
+                        TextField("", text: $notes, prompt: Text("why do you think so?").foregroundStyle(.white.opacity(0.4)), axis: .vertical)
+                            .textFieldStyle(.plain)
+                            .lineLimit(3...6)
+                            .padding(.vertical, 14)
+                            .padding(.horizontal, 16)
+                            .background(.white.opacity(0.12), in: .rect(cornerRadius: 14))
                     }
                 }
-                .pickerStyle(.menu)
+                .padding(20)
             }
-            .padding(.bottom)
-
-            Text("Notes:")
-                .bold()
-            TextField("why do you think so?", text: $notes, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-
-            Spacer()
+            .scrollContentBackground(.hidden)
         }
-        .font(.title2)
-        .padding(.horizontal)
+        .foregroundStyle(.white)
         .onAppear {
             // onAppear fires again every time we come back from the coin picker,
             // so load from the call only the first time or we wipe the edits.
@@ -118,6 +152,8 @@ struct DetailView: View {
                 await marketsViewModel.getData()
             }
         }
+        .navigationTitle("Your call")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

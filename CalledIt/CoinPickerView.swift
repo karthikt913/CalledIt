@@ -19,7 +19,9 @@ struct CoinPickerView: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
+            AppBackground()
+
             if coins.isEmpty {
                 ProgressView()
                     .controlSize(.extraLarge)
@@ -31,7 +33,7 @@ struct CoinPickerView: View {
                         onSelect(coin)
                         dismiss()
                     } label: {
-                        HStack {
+                        HStack(spacing: 12) {
                             AsyncImage(url: URL(string: coin.image)) { image in
                                 image
                                     .resizable()
@@ -41,29 +43,32 @@ struct CoinPickerView: View {
                             }
                             .frame(width: 32, height: 32)
 
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(coin.name)
                                     .font(.headline)
                                 Text(coin.symbol.uppercased())
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.55))
                             }
 
                             Spacer()
 
                             Text(coin.current_price.formatted(.currency(code: "USD")))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.white.opacity(0.65))
 
                             if coin.id == selectedID {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(Brand.accent)
                                     .fontWeight(.bold)
                             }
                         }
+                        .padding(.vertical, 6)
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.white)
+                    .cardRow()
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
         }
         .searchable(text: $searchText, prompt: "Search any coin")
