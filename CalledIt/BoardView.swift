@@ -21,7 +21,7 @@ struct BoardView: View {
             VStack(spacing: 0) {
                 Map(position: $cameraPosition) {
                     ForEach(sharedCalls) { sharedCall in
-                        Marker(sharedCall.asset.rawValue, coordinate: sharedCall.spot.coordinate)
+                        Marker(sharedCall.assetSymbol, coordinate: sharedCall.spot.coordinate)
                             .tint(sharedCall.outcome.color)
                     }
                 }

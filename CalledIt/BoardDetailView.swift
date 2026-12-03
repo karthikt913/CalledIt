@@ -4,19 +4,42 @@ import FirebaseFirestore
 struct BoardDetailView: View {
     @State var sharedCall: SharedCall
     @State private var targetPriceText = ""
+    @State private var marketsViewModel = MarketsViewModel()
 
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("Asset:")
-                .bold()
-            Picker("Asset", selection: $sharedCall.asset) {
-                ForEach(Asset.allCases, id: \.self) { asset in
-                    Text(asset.rawValue).tag(asset)
+            NavigationLink {
+                CoinPickerView(coins: marketsViewModel.coins, selectedID: sharedCall.assetID) { coin in
+                    sharedCall.assetID = coin.id
+                    sharedCall.assetSymbol = coin.symbol.uppercased()
+                    sharedCall.assetName = coin.name
+                    sharedCall.assetImage = coin.image
+                }
+            } label: {
+                HStack {
+                    Text("Asset:")
+                        .bold()
+                    Spacer()
+                    if !sharedCall.assetImage.isEmpty {
+                        AsyncImage(url: URL(string: sharedCall.assetImage)) { image in
+                            image
+                                .resizable()
+                                .scaledToFit()
+                        } placeholder: {
+                            ProgressView()
+                        }
+                        .frame(width: 26, height: 26)
+                    }
+                    Text(sharedCall.assetName)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .pickerStyle(.segmented)
+            .foregroundStyle(.primary)
             .padding(.bottom)
 
             Text("The call:")
@@ -57,6 +80,11 @@ struct BoardDetailView: View {
         .onAppear {
             if sharedCall.targetPrice > 0 {
                 targetPriceText = "\(sharedCall.targetPrice)"
+            }
+        }
+        .task {
+            if marketsViewModel.coins.isEmpty {
+                await marketsViewModel.getData()
             }
         }
         .navigationBarBackButtonHidden()

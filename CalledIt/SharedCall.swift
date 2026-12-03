@@ -4,7 +4,12 @@ import FirebaseFirestore
 struct SharedCall: Codable, Identifiable {
     @DocumentID var id: String?   // nil until Firestore saves it and gives it one
     var email = ""
-    var asset = Asset.bitcoin
+
+    var assetID = "bitcoin"
+    var assetSymbol = "BTC"
+    var assetName = "Bitcoin"
+    var assetImage = ""
+
     var isAbove = true
     var targetPrice = 0.0
     var resolveBy = Date()
@@ -13,6 +18,6 @@ struct SharedCall: Codable, Identifiable {
 
     // Built from the other properties, so it is not saved to Firestore.
     var claimText: String {
-        return "\(asset.rawValue) \(isAbove ? "above" : "below") \(targetPrice.formatted(.currency(code: "USD")))"
+        return "\(assetSymbol) \(isAbove ? "above" : "below") \(targetPrice.formatted(.currency(code: "USD")))"
     }
 }

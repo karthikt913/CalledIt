@@ -1,5 +1,7 @@
 import SwiftUI
 import SwiftData
+import FirebaseFirestore
+import FirebaseAuth
 
 struct ListView: View {
     @Query(sort: \Call.resolveBy) private var calls: [Call]
@@ -40,10 +42,29 @@ struct ListView: View {
                                     Image(systemName: call.outcome.symbolName)
                                         .font(.title2)
                                         .foregroundStyle(call.outcome.color)
+
+                                    if !call.assetImage.isEmpty {
+                                        AsyncImage(url: URL(string: call.assetImage)) { image in
+                                            image
+                                                .resizable()
+                                                .scaledToFit()
+                                        } placeholder: {
+                                            ProgressView()
+                                        }
+                                        .frame(width: 28, height: 28)
+                                    }
+
                                     VStack(alignment: .leading) {
-                                        Text(call.claimText)
-                                            .font(.title3)
-                                        if let price = marketsViewModel.price(for: call.asset) {
+                                        HStack(spacing: 6) {
+                                            Text(call.claimText)
+                                                .font(.title3)
+                                            if call.postedToBoard {
+                                                Image(systemName: "person.3.fill")
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.indigo)
+                                            }
+                                        }
+                                        if let price = marketsViewModel.price(forID: call.assetID) {
                                             Text("now \(price.formatted(.currency(code: "USD"))) · \(gapText(call, price: price))")
                                                 .font(.caption)
                                                 .foregroundStyle(isWinning(call, price: price) ? .green : .secondary)
@@ -53,6 +74,14 @@ struct ListView: View {
                                                 .foregroundStyle(.secondary)
                                         }
                                     }
+                                }
+                            }
+                            .swipeActions(edge: .leading) {
+                                if !call.postedToBoard {
+                                    Button("Post", systemImage: "person.3.fill") {
+                                        postToBoard(call)
+                                    }
+                                    .tint(.indigo)
                                 }
                             }
                             .swipeActions {
@@ -117,12 +146,39 @@ struct ListView: View {
         return "\(gap.formatted(.percent.precision(.fractionLength(1)))) away"
     }
 
+    // Copies a private call onto the public board, so you only enter it once.
+    func postToBoard(_ call: Call) {
+        let shared = SharedCall(
+            email: Auth.auth().currentUser?.email ?? "",
+            assetID: call.assetID,
+            assetSymbol: call.assetSymbol,
+            assetName: call.assetName,
+            assetImage: call.assetImage,
+            isAbove: call.isAbove,
+            targetPrice: call.targetPrice,
+            resolveBy: call.resolveBy,
+            outcome: call.outcome,
+            spot: call.spot
+        )
+        Task {
+            do {
+                let data = try Firestore.Encoder().encode(shared)
+                try await Firestore.firestore().collection("calls").document().setData(data)
+                call.postedToBoard = true
+                try modelContext.save()
+                print("😎 Posted \(call.claimText) to the board.")
+            } catch {
+                print("😡 ERROR: Could not post \(call.claimText) to the board. \(error.localizedDescription)")
+            }
+        }
+    }
+
     func resolveDueCalls() {
         let now = Date()
         var didChange = false
         for call in calls {
             if call.outcome == .pending && call.resolveBy < now {
-                if let price = marketsViewModel.price(for: call.asset) {
+                if let price = marketsViewModel.price(forID: call.assetID) {
                     if isWinning(call, price: price) {
                         call.outcome = .correct
                     } else {

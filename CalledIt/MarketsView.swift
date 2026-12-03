@@ -2,12 +2,21 @@ import SwiftUI
 
 struct MarketsView: View {
     @State private var viewModel = MarketsViewModel()
+    @State private var searchText = ""
+
+    var filteredCoins: [MarketCoin] {
+        guard !searchText.isEmpty else { return viewModel.coins }
+        return viewModel.coins.filter { coin in
+            coin.name.localizedCaseInsensitiveContains(searchText) ||
+            coin.symbol.localizedCaseInsensitiveContains(searchText)
+        }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160))], spacing: 16) {
-                    ForEach(viewModel.coins) { coin in
+                    ForEach(filteredCoins) { coin in
                         VStack(spacing: 8) {
                             AsyncImage(url: URL(string: coin.image)) { image in
                                 image
@@ -20,6 +29,7 @@ struct MarketsView: View {
 
                             Text(coin.name)
                                 .font(.headline)
+                                .multilineTextAlignment(.center)
 
                             Text(coin.current_price.formatted(.currency(code: "USD")))
                                 .font(.title3)
@@ -40,10 +50,13 @@ struct MarketsView: View {
                 .padding()
             }
             .navigationTitle("Markets")
+            .searchable(text: $searchText, prompt: "Search any coin")
             .overlay {
                 if viewModel.isLoading && viewModel.coins.isEmpty {
                     ProgressView()
                         .controlSize(.extraLarge)
+                } else if !searchText.isEmpty && filteredCoins.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
                 }
             }
             .refreshable {

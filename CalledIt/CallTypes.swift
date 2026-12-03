@@ -23,24 +23,6 @@ enum Outcome: String, Codable, CaseIterable {
     }
 }
 
-enum Asset: String, Codable, CaseIterable {
-    case bitcoin = "BTC"
-    case ethereum = "ETH"
-    case solana = "SOL"
-    case dogecoin = "DOGE"
-
-    // The name CoinGecko's API uses for this coin.
-    var apiID: String {
-        switch self {
-        case .bitcoin: return "bitcoin"
-        case .ethereum: return "ethereum"
-        case .solana: return "solana"
-        case .dogecoin: return "dogecoin"
-        }
-    }
-}
-
-// Where on campus a call was made, so The Board can map them.
 enum Spot: String, Codable, CaseIterable {
     case fulton = "Fulton Hall"
     case oneill = "O'Neill Library"

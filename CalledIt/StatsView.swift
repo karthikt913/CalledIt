@@ -13,6 +13,17 @@ struct StatsView: View {
         return resolvedCalls.filter { $0.outcome == .correct }.count
     }
 
+    // Only the coins you have actually called, in the order you first called them.
+    var symbolsWithCalls: [String] {
+        var symbols: [String] = []
+        for call in calls {
+            if !symbols.contains(call.assetSymbol) {
+                symbols.append(call.assetSymbol)
+            }
+        }
+        return symbols.sorted()
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -39,13 +50,18 @@ struct StatsView: View {
                 }
 
                 Section("By asset") {
-                    ForEach(Asset.allCases, id: \.self) { asset in
-                        HStack {
-                            Text(asset.rawValue)
-                                .fontWeight(.bold)
-                            Spacer()
-                            Text(record(for: asset))
-                                .foregroundStyle(.secondary)
+                    if symbolsWithCalls.isEmpty {
+                        Text("No calls yet")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(symbolsWithCalls, id: \.self) { symbol in
+                            HStack {
+                                Text(symbol)
+                                    .fontWeight(.bold)
+                                Spacer()
+                                Text(record(for: symbol))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -72,10 +88,10 @@ struct StatsView: View {
         }
     }
 
-    // "2 of 3 right" for one asset, or "no calls yet".
-    func record(for asset: Asset) -> String {
-        let assetCalls = resolvedCalls.filter { $0.asset == asset }
-        guard !assetCalls.isEmpty else { return "no calls yet" }
+    // "2 of 3 right" for one coin, or "still open" if none have resolved.
+    func record(for symbol: String) -> String {
+        let assetCalls = resolvedCalls.filter { $0.assetSymbol == symbol }
+        guard !assetCalls.isEmpty else { return "still open" }
         let right = assetCalls.filter { $0.outcome == .correct }.count
         return "\(right) of \(assetCalls.count) right"
     }
