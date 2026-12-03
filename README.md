@@ -6,7 +6,7 @@ Built for BZAN2165, AI-Based iOS Development for All, at Boston College. Fall 20
 
 ## Demo
 
-[![Watch the demo](screenshots/thumbnail.png)](REPLACE_WITH_YOUTUBE_LINK)
+[![Watch the demo](screenshots/thumbnail.png)](https://www.youtube.com/watch?v=jnBhHiNXbtI)
 
 *60 second walkthrough. Click the image.*
 
