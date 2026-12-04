@@ -56,7 +56,7 @@ No API key is needed for prices. The CoinGecko endpoint this app uses is public.
 
 ## AI reflection
 
-[Reflection video](REPLACE_WITH_YOUTUBE_LINK)
+[Reflection video](https://www.youtube.com/watch?v=bcYmUmWY9Rg)
 
 A walkthrough of how I used AI to build this, which parts I did not understand at first, and what I would tell someone starting the course.
 
